@@ -27,7 +27,7 @@ export default function parseAssenze(rawData) {
                 ora: assenza.oralez ? assenza.oralez : '', // Se è presente ora di lezione e orario (caso di ritardo o uscita anticipata) li metto altrimenti (caso di assenze) li lascio vuoti
                 orario: assenza.ora ? removeSeconds(assenza.ora) : '', // Rimuove i secondi che sono sempre 00
                 motivo: assenza.motivo,
-                calcolata: toBool(assenza.calcolata, '1'), // Converte "1"/"0" in true/false
+                calcolata: toBool(assenza.calcolo, '1'), // Converte "1"/"0" in true/false
                 giustificabile: toBool(assenza.giustificabile, '1'), // Converte "1"/"0" in true/false
                 giustificata: !toBool(assenza.tipogiust, '0'), // Se non è giustificata allora tipogiust è 0
                 giustificataDa: convertLookup(assenza.tipogiust, giustNum, giustStr),
