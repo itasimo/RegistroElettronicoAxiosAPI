@@ -163,7 +163,9 @@ const timeline = await api.getTimeline('01/02/2024');
 
 ### Mobile - scrittura
 
-Oltre alle letture, l'API espone un metodo di scrittura che corrisponde alla richiesta mobile `APP_PROCESS_DIRECT` / `PERMESSO_INSERT`:
+Oltre alle letture, l'API espone due metodi di scrittura.
+
+`inserisciPermesso` corrisponde alla richiesta mobile `APP_PROCESS_DIRECT` / `PERMESSO_INSERT`:
 
 ```js
 const esito = await api.inserisciPermesso({
@@ -179,7 +181,17 @@ const esito = await api.inserisciPermesso({
 - `idAlunno` e `pin` vengono presi dalla sessione; se mancanti l'API recupera l'alunno con `get('studente')`.
 - Gli errori di Axios (`errorcode` / `errormessage`) vengono lanciati come eccezioni.
 
-> **Attenzione**: si tratta di una richiesta di **scrittura** verso il registro. Verificare sempre di riferirsi alla scuola giusta prima di usarla.
+`giustificaAssenza` corrisponde alla richiesta mobile `APP_PROCESS_QUEUE` / `ASSENZE_GIUSTIFICA`:
+
+```js
+// id: campo `id` di un'assenza restituita da api.get('assenze')
+const esito = await api.giustificaAssenza("67141345", "Motivi di salute"); // "OK"
+```
+
+- Motivi ammessi (maiuscole/minuscole ignorate): `Covid19`, `Motivi familiari`, `Visita medica`, `Motivi di salute`, `Ricovero ospedaliero`, `Motivi personali`, `Motivi sportivi`, `Mezzi di trasporto`, `Altro`. Un motivo diverso lancia un errore.
+- `idAlunno` e `pin` vengono presi dalla sessione, come per `inserisciPermesso`.
+
+> **Attenzione**: si tratta di richieste di **scrittura** verso il registro. Verificare sempre di riferirsi alla scuola giusta prima di usarla.
 
 ### Azioni Supportate
 

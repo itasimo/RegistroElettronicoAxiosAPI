@@ -512,6 +512,86 @@ export default class AxiosAPI {
     }
 
     /**
+     * Giustifica un'assenza
+     * @param {String|Number} id - ID dell'assenza da giustificare (campo `id` restituito da `get("assenze")`)
+     * @param {String} motivo - Motivo della giustificazione (vedi elenco sotto, maiuscole/minuscole ignorate)
+     * @param {String} codiceFiscale - Codice fiscale opzionale (usa quello memorizzato se non fornito)
+     * @param {String} usersession - Usersession opzionale (usa quella memorizzata se non fornita)
+     * @returns {String} Risposta di Axios (`"OK"` se la giustificazione è stata accodata)
+     *
+     * @description
+     * Motivi supportati: "Covid19", "Motivi familiari", "Visita medica", "Motivi di salute",
+     * "Ricovero ospedaliero", "Motivi personali", "Motivi sportivi", "Mezzi di trasporto", "Altro".
+     *
+     * @example
+     * const api = new AxiosAPI();
+     * await api.login(CODICE_FISCALE, CODICE_UTENTE, PASSWORD);
+     * await api.giustificaAssenza("67141345", "Motivi di salute");
+     */
+    async giustificaAssenza(id, motivo, codiceFiscale = null, usersession = null) {
+        if (!((codiceFiscale || this.codiceFiscale) && (usersession || this.usersession))) {
+            this.#handleNoLogin();
+        }
+        const session = usersession || this.usersession;
+        const codiceFiscaleFinal = codiceFiscale || this.codiceFiscale;
+
+        const motiviMap = {
+            "covid19": "3937",
+            "motivi familiari": "3511",
+            "visita medica": "3512",
+            "motivi di salute": "3885",
+            "ricovero ospedaliero": "3886",
+            "motivi personali": "3887",
+            "motivi sportivi": "3888",
+            "mezzi di trasporto": "3889",
+            "altro": "3890",
+        };
+        const motivoId = motiviMap[String(motivo ?? "").trim().toLowerCase()];
+        if (!motivoId) {
+            throw new Error(
+                `Motivo di giustificazione non valido: "${motivo}" (valori ammessi: ${Object.keys(motiviMap).join(", ")})`
+            );
+        }
+
+        const alunnoId = await this.#getIdAlunno(codiceFiscaleFinal, session);
+        const pin = this.pin?.RE;
+        if (!alunnoId || !pin) {
+            throw new Error(
+                "Impossibile giustificare l'assenza: idAlunno o pin mancanti (effettuare il login)."
+            );
+        }
+
+        const requestData = {
+            sCodiceFiscale: codiceFiscaleFinal,
+            sSessionGuid: session,
+            sCommandJSON: {
+                sApplication: "FAM",
+                sService: "APP_PROCESS_QUEUE",
+                sModule: "ASSENZE_GIUSTIFICA",
+                data: {
+                    id: String(id),
+                    pin: String(pin),
+                    alunnoId: String(alunnoId),
+                    tipo: "A",
+                    motivoId,
+                },
+            },
+            sVendorToken: this.client.vendorToken,
+        };
+
+        const requestBody = encode(requestData, 0);
+        const response = await this.client.post(requestBody);
+
+        if (response.errormessage || (response.errorcode != null && response.errorcode !== 0)) {
+            throw new Error(
+                `Axios ha risposto con un errore: "${response.errormessage}"`
+            );
+        }
+
+        return response.response;
+    }
+
+    /**
      * Ottiene l'idAlunno dalla sessione, recuperandolo dal parser dello studente se non è ancora noto
      * @param {String} codiceFiscale - Codice fiscale da usare per la richiesta
      * @param {String} usersession - Usersession da usare per la richiesta
