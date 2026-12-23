@@ -2,6 +2,21 @@ import { encode, decode, toTitleCase } from '@/utils';
 import { VendorToken } from '@/configs';
 
 /**
+ * Lancia un errore se Axios non ha eseguito la richiesta. Come nell'app
+ * ufficiale decide `errorcode` (0 = riuscita); se manca conta il messaggio.
+ * @param {Object} json - Risposta decodificata
+ */
+export function checkResponse(json) {
+    const code = json?.errorcode;
+    const failed = code == null || code === "" ? !!json?.errormessage : Number(code) !== 0;
+    if (failed) {
+        throw new Error(
+            `Axios ha risposto con un errore: "${json.errormessage || `codice ${code}`}"`
+        );
+    }
+}
+
+/**
  * Client for making HTTP requests to Axios API
  */
 export default class AxiosClient {
@@ -47,10 +62,8 @@ export default class AxiosClient {
         const rawJSON = await response.text();
         const finalJSON = decode(rawJSON);
 
-        if (finalJSON.errorcode == -1) {
-            throw new Error(`Axios ha risposto con un errore: "${finalJSON.errormessage}"`);
-        }
-        
+        checkResponse(finalJSON);
+
         return finalJSON.response;
     }
 
@@ -119,6 +132,7 @@ export default class AxiosClient {
                 dataNascita: studenteInfo.response.dataNascita,
                 QRCode: studenteInfo.response.sQR,
                 idAlunno: studenteInfo.response.idAlunno,
+                idUtente: studenteInfo.response.id, // `userId` delle notifiche push (e di GET_STUDENTI)
                 pin: {
                     SD: studenteInfo.response.userPinSd,
                     RE: studenteInfo.response.userPinRe

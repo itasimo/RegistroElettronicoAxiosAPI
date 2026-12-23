@@ -1,3 +1,4 @@
+import { getPagoscuolaUrl } from "./web/parsing/parsePagoscuola.js";
 import { AxiosWEBClient } from "@/web";
 import {
     parseAnagrafico,
@@ -17,8 +18,11 @@ import {
 export default class AxiosWEB {
     // Private field to store the no-login handler
     #handleNoLogin = null;
+    #scegli; // Converte un indice di getOpzioni nel valore di Axios
+    #pagelle = null; // Pagelle stampabili dell'anno impostato
 
-    constructor(axiosAPI, handleNoLogin = null) {
+    constructor(axiosAPI, handleNoLogin = null, scegli = null) {
+        this.#scegli = scegli;
         this.axiosAPI = axiosAPI;
         this.webclient = new AxiosWEBClient(this);
 
@@ -97,6 +101,7 @@ export default class AxiosWEB {
         this.sessionID = sessionID;
         this.redirectUrl = redirectUrl;
         this.axToken = axToken;
+        this.#pagelle = null;
 
         return {
             sessionID: this.sessionID,
@@ -107,7 +112,7 @@ export default class AxiosWEB {
 
     /**
      * Imposta l'ambiente (anno scolastico) per le richieste web
-     * @param {String} environment - L'anno scolastico da impostare (es. "2024/2025")
+     * @param {Number} anno - Indice in `api.getOpzioni("anni")`
      * @param {Object} [options] - Opzioni aggiuntive per la richiesta con sessione custom (opzionale se già loggato nella sessione web)
      * @param {String} [options.sessionID] - ID della sessione web (se non già impostato)
      * @param {String} [options.axToken] - AXToken per le richieste web (se non già impostato)
@@ -119,16 +124,19 @@ export default class AxiosWEB {
      * await api.login(CODICE_FISCALE, CODICE_UTENTE, PASSWORD);
      * await api.web.toWEBSession();
      * // Impostare l'anno scolastico a 2024/2025
-     * await api.web.setEnvironment("2024/2025");
+     * const anni = await api.getOpzioni("anni");
+     * await api.web.setEnvironment(anni.indexOf("2024/2025"));
      */
     async setEnvironment(
-        environment,
+        anno,
         { sessionID, axToken, redirectUrl } = {},
     ) {
         if (!this.isWebLoggedIn && !(sessionID && axToken && redirectUrl)) {
             this.#handleNoWEBSession();
         }
         const customSessionParams = { sessionID, axToken, redirectUrl };
+        const environment = await this.#scegli("anni", anno);
+        this.#pagelle = null;
         return this.webclient.setEnvironment(environment, customSessionParams);
     }
 
@@ -519,17 +527,51 @@ export default class AxiosWEB {
      * L'URL richiede il cookie di sessione e funziona una volta sola.
      * L'anno scolastico è quello impostato con `setEnvironment`.
      *
-     * @param {string} quadrimestre - Nome del quadrimestre, come restituito da `get("pagella")`
+     * @param {number} pagella - Indice in `api.getOpzioni("pagelle")`
      * @returns {Promise<string>} URL del PDF
      * @throws {Error} Se non loggato nella sessione web o se la stampa non è disponibile
      */
-    async getPagellaPdfUrl(quadrimestre) {
+    async getPagellaPdfUrl(pagella) {
         if (!this.isWebLoggedIn) {
             this.#handleNoWEBSession();
         }
+        const quadrimestre = await this.#scegli("pagelle", pagella);
         return this.webclient.ActionSpecialHandlers.getPagellaPdfUrl(
             quadrimestre,
         );
+    }
+
+    /** [INTERNAL] Elenco di `api.getOpzioni("pagelle")` */
+    async elencoPagelle() {
+        if (!this.isWebLoggedIn) {
+            this.#handleNoWEBSession();
+        }
+        this.#pagelle ??=
+            await this.webclient.ActionSpecialHandlers.getPagelleStampabili();
+        return this.#pagelle.map((nome) => ({ testo: nome, valore: nome }));
+    }
+
+    /**
+     * Chiede a ScuolaPay il link per pagare un avviso di `get("pagoscuola")`.
+     * Da chiamare solo quando l'utente vuole pagare.
+     *
+     * @param {string} pagamento - Campo `pagamento` dell'avviso
+     * @param {string} email - Email di chi paga
+     * @returns {Promise<string>} Link alla pagina di pagamento
+     * @throws {Error} Se non loggato nella sessione web o se il link non è disponibile
+     */
+    async getPagoscuolaUrl(pagamento, email) {
+        if (!this.isWebLoggedIn) {
+            this.#handleNoWEBSession();
+        }
+        if (!pagamento || !email) {
+            throw new Error("Per pagare servono l'avviso e un'email");
+        }
+        const url = await getPagoscuolaUrl(pagamento, email, this.webclient);
+        if (!url) {
+            throw new Error("Link di pagamento non disponibile");
+        }
+        return url;
     }
 
     #handleNoWEBSession() {

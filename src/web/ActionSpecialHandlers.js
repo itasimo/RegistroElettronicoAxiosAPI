@@ -204,6 +204,35 @@ export default class ActionSpecialHandlers {
         return parsedPagella;
     }
 
+    /** [INTERNAL] Pagelle dell'anno impostato: nome del periodo (senza date) e token del portale */
+    async #paginePagelle() {
+        const root = htmlParser(await this.webclient.get("FAMILY_PAGELLA"));
+        return querySelectorAll(root, "#fiFrazId option")
+            .map((option) => ({
+                nome: option.textContent.replace(/\(.*\)/, "").trim(),
+                token: option.getAttribute("value"),
+            }))
+            .filter(({ token }) => token);
+    }
+
+    /** [INTERNAL] Pulsante di stampa di una pagella, assente se non è disponibile */
+    async #pulsanteStampa({ token }) {
+        const page = await this.webclient.post(
+            "FAMILY_PAGELLA",
+            JSON.stringify({ iFrazId: token }),
+        );
+        return querySelector(htmlParser(page.html), ".export-family-stampa");
+    }
+
+    /** [INTERNAL] Nomi delle pagelle che il portale permette di stampare */
+    async getPagelleStampabili() {
+        const nomi = [];
+        for (const pagella of await this.#paginePagelle()) {
+            if (await this.#pulsanteStampa(pagella)) nomi.push(pagella.nome);
+        }
+        return nomi;
+    }
+
     /**
      * [INTERNAL] Asks the portal to print a report card and returns the URL of the PDF.
      * The URL needs the session cookie and works only once.
@@ -214,27 +243,13 @@ export default class ActionSpecialHandlers {
      * @returns {Promise<string>} URL of the PDF
      */
     async getPagellaPdfUrl(quadrimestre) {
-        const normalize = (text) =>
-            String(text ?? "").replace(/\(.*\)/, "").trim().toUpperCase();
-
-        const root = htmlParser(await this.webclient.get("FAMILY_PAGELLA"));
-        const option = querySelectorAll(root, "#fiFrazId option").find(
-            (o) =>
-                o.getAttribute("value") &&
-                normalize(o.textContent) === normalize(quadrimestre),
+        const pagella = (await this.#paginePagelle()).find(
+            ({ nome }) => nome === quadrimestre,
         );
-        if (!option) {
+        if (!pagella) {
             throw new Error("Pagella non trovata: " + quadrimestre);
         }
-
-        const page = await this.webclient.post(
-            "FAMILY_PAGELLA",
-            JSON.stringify({ iFrazId: option.getAttribute("value") }),
-        );
-        const button = querySelector(
-            htmlParser(page.html),
-            ".export-family-stampa",
-        );
+        const button = await this.#pulsanteStampa(pagella);
         if (!button) {
             throw new Error("Stampa della pagella non disponibile");
         }

@@ -10,10 +10,8 @@ export default function parseCompiti(rawData) {
     // Array che conterrà tutti i compiti
     const result = [];
 
-    // La risposta di axios è un array di oggetti, prima ci sono i compiti e poi le verifiche quindi inizia da 0 e finisce all'indice della prima verifica
-    // Trova l'indice della prima verifica, da lì in poi ci sono verifiche
-    const firstVerificaIndex = rawData.findIndex(obj => obj.tipo_nota == '6');
-    const compitiData = firstVerificaIndex === -1 ? rawData : rawData.slice(0, firstVerificaIndex);
+    // Compiti e verifiche arrivano nello stesso elenco: le verifiche hanno tipo_nota 6
+    const compitiData = rawData.filter((item) => item.tipo_nota != '6');
 
     for (const item of compitiData) {
         const [perGiorno] = splitDateTime(item.data); // data: "27/11/2025 00:00:00" => "27/11/2025"

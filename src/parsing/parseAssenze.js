@@ -1,5 +1,13 @@
 import { convertLookup, toBool, removeSeconds } from "@/utils";
 
+const tipoLett = ['T', 'A', 'U', 'R', 'E']; // Axios usa un formato di merda per segnare assenze/ritardi/..., quindi li converto in qualcosa di leggibile
+const tipoStr = ['Tutte', 'Assenza', 'Uscita anticipata', 'Ritardo', 'Rientri'];
+
+/** Lettera di Axios per il `tipo` di un'assenza; undefined se non è un tipo giustificabile */
+export function codiceTipoAssenza(tipo) {
+    return tipoLett.slice(1)[tipoStr.slice(1).indexOf(tipo)];
+}
+
 /**
  * Parsea i dati delle assenze in una struttura più comoda
  * @param {Array} rawData - Dati grezzi delle assenze presi dall'API di Axios
@@ -7,18 +15,15 @@ import { convertLookup, toBool, removeSeconds } from "@/utils";
  */
 export default function parseAssenze(rawData) {
     
-    const tipoLett = ['T', 'A', 'U', 'R', 'E']; // Axios usa un formato di merda per segnare assenze/ritardi/..., quindi li converto in qualcosa di leggibile
-    const tipoStr = ['Tutte', 'Assenza', 'Uscita anticipata', 'Ritardo', 'Rientri'];
-
-    const giustNum = ['1', '2']; // Axios usa un formato di merda per segnare da chi è giustificata l'assenza, quindi li converto in qualcosa di leggibile
-    const giustStr = ['Genitore/Tutore', 'Docente'];
+    const giustNum = ['1', '2', '3', '4']; // Axios usa un formato di merda per segnare da chi è giustificata l'assenza, quindi li converto in qualcosa di leggibile
+    const giustStr = ['Genitore/Tutore', 'Docente', 'Permanente', 'Periodica'];
 
     const result = [];
 
     for (const quadrimestre of rawData) { // Per ogni quadrimestre (2)
         const assenze = [];
 
-        for (const assenza of quadrimestre.assenze) { // Per ogni assenza
+        for (const assenza of quadrimestre.assenze ?? []) { // Per ogni assenza
 
             assenze.push({
                 id: assenza.id, // ID univoco dell'assenza

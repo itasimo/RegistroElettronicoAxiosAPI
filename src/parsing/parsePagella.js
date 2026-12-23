@@ -14,7 +14,7 @@ export default function parsePagella(rawData) {
         const materie = [];
         const voti = [];
 
-        for (const item of quadrimestre.materie) { // Per ogni materia (n)
+        for (const item of quadrimestre.materie ?? []) { // Per ogni materia (n)
 
             const materiaData = {
                 materia: item.descMat,
@@ -34,7 +34,8 @@ export default function parsePagella(rawData) {
             };
 
             materie.push(materiaData);
-            voti.push(Number(item.mediaVoti));
+            const voto = Number(String(item.mediaVoti ?? "").replace(",", "."));
+            if (voto > 0) voti.push(voto); // "" o 0 = nessun voto
         }
 
         result.push({
@@ -42,12 +43,12 @@ export default function parsePagella(rawData) {
             media: Math.floor((voti.reduce((a, b) => a + b, 0) / voti.length) * 100) / 100, // Media dei voti arrotondata a 2 decimali
             esito: quadrimestre.esito,
             crediti: quadrimestre.crediti || null, // TODO: verificare se è corretto
-            giudizio: removeHtmlTags(quadrimestre.giudizio), // Rimuove i tag HTML
+            giudizio: removeHtmlTags(quadrimestre.giudizio ?? ""), // Rimuove i tag HTML
             materie: materie,
             dataVisualizzazione: quadrimestre.dataVisualizzazione,
             URL: quadrimestre.URL,
             letta: toBool(quadrimestre.letta, 'S'),
-            visibile: toBool(quadrimestre.visibile, 'true')
+            visibile: toBool(quadrimestre.visibile, 'true') // Se false la scuola non l'ha pubblicata: non mostrarne i dati
         });
         
     }

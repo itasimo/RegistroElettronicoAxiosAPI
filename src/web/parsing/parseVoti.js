@@ -1,4 +1,5 @@
 import { decodeHtmlEntities } from "../utils";
+import { valoreVoto } from "@/utils";
 
 export default function parseVoti(jsonData) {
     // Initialize result array to collect all voti from all quadrimestres
@@ -9,11 +10,16 @@ export default function parseVoti(jsonData) {
     for (const [quadrimestre, dataTable] of Object.entries(jsonData)) {
         // Iterate through each grade record in this quadrimestre's data array
         for (const item of dataTable.data) {
+            const voto = [...item.voto.matchAll(/>([^<\s]+)</g)].pop()?.[1] ?? null;
+
             // Transform the raw WEB format into normalized voto structure
             result.push({
                 // Grade identifier - unique across all grades for a student
                 id: item.id,
                 
+                // Period the grade belongs to (e.g., "PRIMO QUADRIMESTRE")
+                quadrimestre,
+
                 // Subject name (e.g., "ITALIANO", "MATEMATICA")
                 // Decode HTML entities that may be present (e.g., &#39; => ')
                 materia: decodeHtmlEntities(item.materia),
@@ -24,7 +30,9 @@ export default function parseVoti(jsonData) {
                 // Grade value - remove HTML markup (e.g., "<span class='label'>8</span>" => "8")
                 // The WEB API wraps grades in HTML for styling; we extract just the numeric/text value
                 // Se voto è vuoto, matchAll non trova nulla e pop() restituisce undefined, quindi usiamo ?. per sicurezza
-                voto: [...item.voto.matchAll(/>([^<\s]+)</g)].pop()?.[1] ?? null,
+                voto,
+                valore: valoreVoto(voto),
+                faMedia: null, // Non disponibile nell'API WEB, che non indica il peso
                 
                 // Grade weight/significance - not available in WEB API (only in mobile API)
                 // Marked as null to maintain compatibility with mobile parser output

@@ -65,17 +65,8 @@ export default async function parsePagoscuola(
               )
             : null;
 
-        // Get pay link using getPagoscuolaUrl function if webClientInstance is available, otherwise fallback to null
-        const payDataAttr = dataset(payButton);
-        const payAttributes = {
-            dataFolder: payDataAttr.folder,
-            dataFilename: payDataAttr.filename,
-            dataSourceFilename: payDataAttr.sourceFilename,
-        };
-        const payLink = await getPagoscuolaUrl(
-            payAttributes,
-            webClientInstance,
-        );
+        // Il link di pagamento si chiede a ScuolaPay solo quando serve: api.web.getPagoscuolaUrl(pagamento, email)
+        const pagamento = payButton ? dataset(payButton).filename || null : null;
 
         pagoscuola.push({
             id: cells[0].textContent.trim() || null,
@@ -89,14 +80,21 @@ export default async function parsePagoscuola(
                 cells[5].childNodes[0]?.textContent.trim() || null,
             codiceSidi: cells[5].childNodes[2]?.textContent.trim() || null,
             downloadLink,
-            payLink,
+            pagamento,
         });
     }
 
     return { pagoscuola, eventiLiberali };
 }
 
-async function getPagoscuolaUrl(attributes, webClientInstance) {
+/**
+ * Chiede a ScuolaPay il link per pagare un avviso
+ * @param {string} pagamento - Campo `pagamento` dell'avviso
+ * @param {string} email - Email a cui ScuolaPay invia la ricevuta
+ * @param {Object} webClientInstance - Client WEB con la sessione attiva
+ * @returns {Promise<string|null>} Link, o null se non disponibile
+ */
+export async function getPagoscuolaUrl(pagamento, email, webClientInstance) {
     // Ensure we have the necessary session properties to make the request
     const { sessionID, axToken, redirectUrl } =
         webClientInstance.axiosWEB.getSessionProps || {};
@@ -117,8 +115,8 @@ async function getPagoscuolaUrl(attributes, webClientInstance) {
         method: "POST",
         headers,
         body: JSON.stringify({
-            pdf: attributes.dataFilename,
-            mail: "temp@temp.com", // Placeholder email, since the actual email is not available
+            pdf: pagamento,
+            mail: email,
             metodo: "pagopa/new-payment-from-file",
         }),
         credentials: "include",
@@ -138,12 +136,5 @@ async function getPagoscuolaUrl(attributes, webClientInstance) {
         ? JSON.parse(resultJson.json)?.data?.url
         : null;
 
-    // Clean the URL by removing the email parameter
-    if (rawUrl) {
-        // remove &email=temp%40temp.com from the URL
-        const cleanUrl = rawUrl.replace(/&email=[^&]*/, "");
-        return cleanUrl;
-    }
-
-    return null; // Fallback in case of error
+    return rawUrl || null;
 }

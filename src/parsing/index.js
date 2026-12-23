@@ -7,6 +7,9 @@ import parseNote from "./parseNote.js";
 import parseOrario from "./parseOrario.js";
 import parsePagella from "./parsePagella.js";
 import parsePermessi from "./parsePermessi.js";
+import parsePeriodi from "./parsePeriodi.js";
+import { codiceTipoAssenza } from "./parseAssenze.js";
+import { opzioniMotivi, opzioniPermessi } from "./opzioni.js";
 import parseStudente from "./parseStudente.js";
 import parseTimeline from "./parseTimeline.js";
 import parseVerifiche from "./parseVerifiche.js";
@@ -22,6 +25,10 @@ export {
     parseOrario,
     parsePagella,
     parsePermessi,
+    parsePeriodi,
+    codiceTipoAssenza,
+    opzioniMotivi,
+    opzioniPermessi,
     parseStudente,
     parseTimeline,
     parseVerifiche,
