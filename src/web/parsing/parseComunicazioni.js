@@ -19,8 +19,7 @@ export default async function parseComunicazioni(comunicazioniArray, webClientIn
         const testo = querySelector(root, '.modal-body fieldset .legend-com + div')?.textContent.trim() ?? null; // Il testo della comunicazione è opzionale, se non è presente restituiamo null
         const id = querySelector(root, 'span.badge.badge-num').textContent.trim();
         const tipo = containerChildren[3].textContent.trim();
-        const letta = querySelector(root, '.modal-footer .pull-left') ?
-                        querySelector(root, '.modal-footer .pull-left').textContent.trim().startsWith('Letta') : console.log(comunicazione.detailsResponse) // TODO: debug, la prima volta che le circolari vengono fetchate se ce ne sono nuove crasha qui, la seconda volta le segna come
+        const letta = querySelector(root, '.modal-footer .pull-left')?.textContent.trim().startsWith('Letta') ?? false; // Manca alla prima apertura, quando non è ancora letta
         const allegatiCircolare = [];
 
         const rispostaSelect = querySelector(root, '.responseType');

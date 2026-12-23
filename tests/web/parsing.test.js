@@ -1,7 +1,7 @@
 import { jest } from "@jest/globals";
 import {
     parseAnagrafico, parseArgomenti, parseAssenze, parseCompiti, parseCurriculum, parseDocumenti,
-    parseLibri, parseOrario, parsePermessi, parseTimeline, parseVerifiche, parseVoti,
+    parseLibri, parseNote, parseOrario, parsePermessi, parseTimeline, parseVerifiche, parseVoti,
 } from "@/web/parsing";
 import parseComunicazioni from "@/web/parsing/parseComunicazioni.js";
 import parsePagella from "@/web/parsing/parsePagella.js";
@@ -98,6 +98,21 @@ test("timeline: tipi, orari di ritardi e uscite", () => {
     ]);
 });
 
+test("note: stesso formato dell'API mobile", () => {
+    const riga = (tipo, a, testo) => `<td>10/01/2026<br><small>sabato</small></td><td><span class="label">${tipo}</span><br><span class="label">${a}</span></td><td>${testo}</td><td>Prof&#46; Prova</td>`;
+    expect(parseNote(`<select><option>Annotazioni</option></select>` + tabella("table-note",
+        riga("Annotazioni", "tutta la classe", "Portare l&#39;atlante"), riga("Note disciplinari", "solo alunno", "Ritardo"), riga("Altro", "gruppo", "x")))).toEqual([{
+        quadrimestre: null,
+        note: [
+            { data: "10/01/2026", tipo: "Classe", tipoNota: "Annotazione", docente: "Prof. Prova", nota: "Portare l'atlante", letta: null, lettaDa: null, lettaIl: null },
+            expect.objectContaining({ tipo: "Studente", tipoNota: "Nota disciplinare" }),
+            expect.objectContaining({ tipo: "gruppo", tipoNota: "Altro" }),
+        ],
+    }]);
+    expect(parseNote(tabella("table-note"))).toEqual([{ quadrimestre: null, note: [] }]);
+    expect(parseNote("<p></p>")).toEqual([]);
+});
+
 describe("permessi", () => {
     const pannello = (colore, titolo, corpo) => `<div class="panel panel-${colore}"><div class="panel-heading">${titolo}</div>${corpo}</div>`;
     const vuoto = "<div class='panel-body'>Nessuno</div>";
@@ -105,7 +120,7 @@ describe("permessi", () => {
         + pannello("danger", "Richieste non autorizzate", tabella("n",
             `${celle("10/01/2026", "10/01/2026")}<td title="Inserito da: Ada">Assenza</td>${celle("", "Gita", "", "Preside - 09/01/2026 10:00:00")}`))
         + pannello("info", "Permessi da autorizzare", vuoto) + pannello("success", "Permessi Autorizzati", autorizzati);
-    const riga = (dal, al) => `${celle(dal, al)}<td title="Inserito da: Scuola">Uscita Anticipata</td>${celle("12:10&nbsp;(5)", "1", "Visita", "", "sì", "no", "sì", "Preside - 09/01/2026 10:00:00")}`;
+    const riga = (dal, al) => `${celle(dal, al)}<td title="Inserito da: Scuola">Uscita Anticipata</td>${celle("<span class='badge'>5</span>&nbsp;12:10", "1", "Visita", "", "sì", "no", "sì", "Preside - 09/01/2026 10:00:00")}`;
 
     test("autorizzati e rifiutati", async () => {
         const p = await parsePermessi(pagina(tabella("s", riga("12/01/2026", "14/01/2026"))));
@@ -115,7 +130,7 @@ describe("permessi", () => {
             info: { inseritoDa: "Ada", rispostoDa: "Preside", rispostoIl: ["09/01/2026", "10:00:00"] },
         }]);
         expect(p.permessiAutorizzati[0]).toMatchObject({
-            tipo: "Uscita Anticipata", ora: ["12:10", "(5)"], durataGiorni: 3, calcolato: true, giustificato: false, diClasse: true,
+            tipo: "Uscita Anticipata", ora: ["5", "12:10"], durataGiorni: 3, calcolato: true, giustificato: false, diClasse: true,
         });
     });
     test("la durata è intera anche col cambio dell'ora", async () => {
@@ -164,6 +179,13 @@ describe("comunicazioni", () => {
             letta: true, allegati: [{ nome: "a.pdf", downloadLink: "https://file" }], risposta: { prevedeRisposta: false, opzioniRisposta: [] },
             annullata: { isAnnullata: false },
         });
+    });
+    test("nuova: senza stato di lettura risulta non letta e non stampa niente", async () => {
+        const log = jest.spyOn(console, "log");
+        const [c] = await parseComunicazioni([{ id: 7, detailsResponse: pagina().replace(/<span class="pull-left">.*?<\/span>/, "") }], web);
+        expect(c.letta).toBe(false);
+        expect(log).not.toHaveBeenCalled();
+        log.mockRestore();
     });
     test("con una scelta ancora da dare", async () => {
         const [c] = await parseComunicazioni([{ id: 7, detailsResponse: pagina({ risposta: `<select class="responseType"><option>Sì</option><option>No</option></select>` }) }], web);

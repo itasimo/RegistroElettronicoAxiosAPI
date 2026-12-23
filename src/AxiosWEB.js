@@ -314,19 +314,11 @@ export default class AxiosWEB {
             },
             note: {
                 disabled: false,
-                action: "FAMILY_REGISTRO_CLASSE_NOTE_LISTA",
+                action: "FAMILY_REGISTRO_CLASSE_NOTE",
                 parser: parseNote,
-                post: true,
+                post: false,
                 specialHandler: false,
-                body: JSON.stringify({
-                    draw: 2,
-                    columns: {},
-                    order: [],
-                    start: 0,
-                    length: -1,
-                    search: { value: "", regex: false },
-                    iMatId: "",
-                }),
+                body: null,
             },
             voti: {
                 disabled: false,
