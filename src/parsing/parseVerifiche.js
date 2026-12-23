@@ -10,10 +10,8 @@ export default function parseVerifiche(rawData) {
     // Array che conterrà tutte le verifiche
     const result = [];
 
-    // La risposta di axios è un array di oggetti, prima ci sono i compiti e poi le verifiche quindi inizia dalla prima verifica saltando la prima parte composta solo da compiti
-    // Trova l'indice della prima verifica e inizia da lì skippando i compiti
-    const firstVerificaIndex = rawData.findIndex(obj => obj.tipo_nota == '6');
-    const verificheData = firstVerificaIndex === -1 ? [] : rawData.slice(firstVerificaIndex);
+    // Compiti e verifiche arrivano nello stesso elenco: le verifiche hanno tipo_nota 6
+    const verificheData = rawData.filter((item) => item.tipo_nota == '6');
 
     for (const item of verificheData) {
         const [perGiorno] = splitDateTime(item.data); // data: "27/11/2025 00:00:00" => "27/11/2025"
@@ -21,7 +19,7 @@ export default function parseVerifiche(rawData) {
 
         result.push({
             materia: item.descMat,
-            verifica: item.descCompiti.split('</b>')[1].trim(),
+            verifica: String(item.descCompiti ?? '').replace(/^\s*<b>[^<]*<\/b>/i, '').trim(),
             perGiorno: perGiorno,
             pubblicato: [pubblicatoData, pubblicatoOra],
         });

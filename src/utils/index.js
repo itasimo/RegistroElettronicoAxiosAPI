@@ -7,6 +7,8 @@ import toTitleCase from "./toTitleCase.js";
 import rc4 from "./rc4.js";
 import decode from "./decode.js";
 import encode from "./encode.js";
+import toLatin1 from "./toLatin1.js";
+import valoreVoto from "./valoreVoto.js";
 
 export {
     convertLookup,
@@ -18,7 +20,9 @@ export {
     toTitleCase,
     rc4,
     decode,
-    encode
+    encode,
+    toLatin1,
+    valoreVoto
 };
 
 export default {
@@ -31,5 +35,7 @@ export default {
     toTitleCase,
     rc4,
     decode,
-    encode
+    encode,
+    toLatin1,
+    valoreVoto
 };

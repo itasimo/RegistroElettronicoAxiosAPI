@@ -1,4 +1,17 @@
-import { convertLookup, toBool, splitDateTime } from "@/utils";
+import { convertLookup, removeHtmlTags, toBool, splitDateTime } from "@/utils";
+
+/**
+ * Tipo e testo di una nota. Axios li manda già separati (`fsTipoNota`,
+ * `fsTestoNota`); in mancanza si ricavano da `descNota`:
+ * `<span><b>Tipo</b></span>&nbsp;testo`, o solo testo.
+ */
+function parseTestoNota(item) {
+    const desc = String(item.descNota ?? "");
+    const tipoNota = item.fsTipoNota || /<b>(.*?)<\/b>/s.exec(desc)?.[1] || null;
+    const testo = item.fsTestoNota
+        || removeHtmlTags(desc.replace(/^.*?<\/span>(&nbsp;)?/s, "")).replace(/&nbsp;/g, " ");
+    return { tipoNota, testo: testo.trim() };
+}
 
 /**
  * Parsea i dati delle note in una struttura più comoda
@@ -16,14 +29,16 @@ export default function parseNote(rawData) {
 
         const note = [];
 
-        for (const item of quadrimestre.note) { // Per ogni nota
+        for (const item of quadrimestre.note ?? []) { // Per ogni nota
+
+            const { tipoNota, testo } = parseTestoNota(item);
 
             note.push({
                 data: item.data,
                 tipo: convertLookup(item.tipo, tipoLett, tipoStr),
-                tipoNota: new RegExp("<b>(.*?)<\/b>", "gm").exec(item.descNota)[1], // Estrae il tipo di nota, prende il testo tra <b> e </b> cioè il gruppo matchato dal regex
+                tipoNota,
                 docente: item.descDoc,
-                nota: item.descNota.split('</span>&nbsp;')[1].trim(), // Estrae la nota, prende il testo dopo </span>&nbsp; e toglie gli spazi iniziali e finali
+                nota: testo,
                 letta: toBool(item.isLetta, 'True'),
                 lettaDa: item.vistatoUtente,
                 lettaIl: splitDateTime(item.vistatoData),

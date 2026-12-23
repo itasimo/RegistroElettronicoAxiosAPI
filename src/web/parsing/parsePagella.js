@@ -190,6 +190,7 @@ export default async function parsePagella(
                 struct.materie.push({
                     materia,
                     voto,
+                    modRecupero, // Compilata anche senza scheda carenza
                     debito: isDebito ? debito : null,
                     giudizio,
                     assenze,

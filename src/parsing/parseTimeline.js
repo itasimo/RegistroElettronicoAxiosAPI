@@ -26,8 +26,10 @@ export default function parseTimeline(rawData) {
     const result = [];
 
     // Itera su tutti gli eventi di oggi
-    for (const item of rawData.today) {
+    for (const item of rawData.today ?? []) {
 
+        const isNota = item.type == 'N';
+        const sottotitolo = String(item.desc.subtitle ?? '');
         let sottoTipo = '';
         let descrizione = item.desc.notes;
 
@@ -65,8 +67,10 @@ export default function parseTimeline(rawData) {
                 item.oralez, // Ora della lezione
                 item.ora // Orario
             ],
-            titolo: item.type == 'N' ? new RegExp("<b>(.*?)<\/b>", "gm").exec(item.desc.subtitle)[1] : item.desc.title, // In caso di nota estrae il tipo di nota, prende il testo tra <b> e </b> cioè il gruppo matchato dal regex
-            sottoTitolo: item.type == 'N' ? item.desc.subtitle.split('</span>&nbsp;')[1].trim() : item.desc.subtitle, // In caso di nota estrae la nota, prende il testo dopo </span>&nbsp; e toglie gli spazi iniziali e finali
+            // Nelle note il sottotitolo è `<span><b>Tipo</b></span>&nbsp;testo`, ma può essere solo testo
+            titolo: (isNota && /<b>(.*?)<\/b>/s.exec(sottotitolo)?.[1]) || item.desc.title,
+            sottoTitolo: isNota ? sottotitolo.replace(/^.*?<\/span>(&nbsp;)?/s, '').trim() : item.desc.subtitle,
+            obbligatoria: item.flgObbl === 'S', // Solo comunicazioni
             descrizione: descrizione,
         };
 
@@ -77,12 +81,12 @@ export default function parseTimeline(rawData) {
         eventi: result, // Array di eventi di oggi
         dati: { // Statistiche generali
             media: rawData.media_a, // Media voti
-            assenzeTot: rawData.totali.assenze_totali,
-            assenzeDaGiust: rawData.totali.assenze_da_giust,
-            ritardiTot: rawData.totali.ritardi_totali,
-            ritardiDaGiust: rawData.totali.ritardi_da_giust,
-            usciteTot: rawData.totali.uscite_totali,
-            usciteDaGiust: rawData.totali.uscite_da_giust
+            assenzeTot: rawData.totali?.assenze_totali,
+            assenzeDaGiust: rawData.totali?.assenze_da_giust,
+            ritardiTot: rawData.totali?.ritardi_totali,
+            ritardiDaGiust: rawData.totali?.ritardi_da_giust,
+            usciteTot: rawData.totali?.uscite_totali,
+            usciteDaGiust: rawData.totali?.uscite_da_giust
         }
     };
 }
