@@ -514,6 +514,24 @@ export default class AxiosWEB {
         });
     }
 
+    /**
+     * Chiede al portale la stampa PDF di una pagella e ne restituisce l'URL.
+     * L'URL richiede il cookie di sessione e funziona una volta sola.
+     * L'anno scolastico è quello impostato con `setEnvironment`.
+     *
+     * @param {string} quadrimestre - Nome del quadrimestre, come restituito da `get("pagella")`
+     * @returns {Promise<string>} URL del PDF
+     * @throws {Error} Se non loggato nella sessione web o se la stampa non è disponibile
+     */
+    async getPagellaPdfUrl(quadrimestre) {
+        if (!this.isWebLoggedIn) {
+            this.#handleNoWEBSession();
+        }
+        return this.webclient.ActionSpecialHandlers.getPagellaPdfUrl(
+            quadrimestre,
+        );
+    }
+
     #handleNoWEBSession() {
         throw new Error(
             "No web session available. Please call api.web.toWEBSession() first.",

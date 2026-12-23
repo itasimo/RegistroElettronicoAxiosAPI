@@ -1,4 +1,4 @@
-import { htmlParser, querySelector, querySelectorAll } from "./utils";
+import { dataset, htmlParser, querySelector, querySelectorAll } from "./utils";
 import {
     parseVoti,
     parsePagella,
@@ -202,6 +202,71 @@ export default class ActionSpecialHandlers {
         );
 
         return parsedPagella;
+    }
+
+    /**
+     * [INTERNAL] Asks the portal to print a report card and returns the URL of the PDF.
+     * The URL needs the session cookie and works only once.
+     *
+     * @private
+     * @async
+     * @param {string} quadrimestre - Name of the quadrimestre (with or without the dates)
+     * @returns {Promise<string>} URL of the PDF
+     */
+    async getPagellaPdfUrl(quadrimestre) {
+        const normalize = (text) =>
+            String(text ?? "").replace(/\(.*\)/, "").trim().toUpperCase();
+
+        const root = htmlParser(await this.webclient.get("FAMILY_PAGELLA"));
+        const option = querySelectorAll(root, "#fiFrazId option").find(
+            (o) =>
+                o.getAttribute("value") &&
+                normalize(o.textContent) === normalize(quadrimestre),
+        );
+        if (!option) {
+            throw new Error("Pagella non trovata: " + quadrimestre);
+        }
+
+        const page = await this.webclient.post(
+            "FAMILY_PAGELLA",
+            JSON.stringify({ iFrazId: option.getAttribute("value") }),
+        );
+        const button = querySelector(
+            htmlParser(page.html),
+            ".export-family-stampa",
+        );
+        if (!button) {
+            throw new Error("Stampa della pagella non disponibile");
+        }
+
+        const { action, mod, namef, others } = dataset(button);
+        const base = "https://registrofamiglie.axioscloud.it";
+        const response = await this.webclient.post(
+            action,
+            JSON.stringify({
+                reportname: mod,
+                filename: namef,
+                fsOthers: others,
+            }),
+            false,
+            false,
+            `${base}/Pages/APP/APP_Ajax_Post.aspx?Action=${action}&_=${Date.now()}`,
+        );
+        if (String(response.errorcode) === "-1" || !response.json) {
+            throw new Error(response.errormsg || "Stampa non riuscita");
+        }
+
+        const file = JSON.parse(response.json);
+        const query = Object.entries({
+            CustomerID: file.cf,
+            file: file.fileRef,
+            SourceFileName: file.fileName,
+            Folder: file.filePath,
+            faction: "0001",
+        })
+            .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+            .join("&");
+        return `${base}/Handlers/SD_UploadDownloadHandler.aspx?${query}`;
     }
 
     /**
