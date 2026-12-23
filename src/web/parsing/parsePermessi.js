@@ -180,9 +180,10 @@ function parsePermessi_Authorized(root) {
             };
             
             const durataGiorni =
-                (parseItalianDate(dataFine) - parseItalianDate(dataInizio)) /
-                    (1000 * 60 * 60 * 24) +
-                1;
+                Math.round( // Col cambio dell'ora la differenza non è un numero intero di giorni
+                    (parseItalianDate(dataFine) - parseItalianDate(dataInizio)) /
+                        (1000 * 60 * 60 * 24),
+                ) + 1;
 
             const motivo = cells[i++].textContent.trim();
 

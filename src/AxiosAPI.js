@@ -211,7 +211,7 @@ export default class AxiosAPI {
      * @returns {Object} Oggetto informazioni dello studente per le richieste
      */
     #getStudentSessionData(codiceFiscale = null, usersession = null) {
-        if (!(codiceFiscale || this.codiceFiscale) && (usersession || this.usersession)) {
+        if (!((codiceFiscale || this.codiceFiscale) && (usersession || this.usersession))) {
             this.#handleNoLogin();
         }
         return {
@@ -266,7 +266,7 @@ export default class AxiosAPI {
      * const compiti = await api.get('compiti');
      */
     async get(azione, codiceFiscale = null, usersession = null) {
-        if (!(codiceFiscale || this.codiceFiscale) && (usersession || this.usersession)) {
+        if (!((codiceFiscale || this.codiceFiscale) && (usersession || this.usersession))) {
             this.#handleNoLogin();
         }
         const session = usersession || this.usersession;

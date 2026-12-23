@@ -127,8 +127,10 @@ export default async function parsePagella(
                         votiStr,
                         votiNum,
                     );
-                    votoCont++;
-                    votiTot += voto;
+                    if (typeof voto === "number") { // I giudizi ("OTTIMO") e le materie senza voto non fanno media
+                        votoCont++;
+                        votiTot += voto;
+                    }
 
                     assenze = Number(cells[2].textContent.trim() || 0);
 
@@ -138,18 +140,14 @@ export default async function parsePagella(
                     debito = null;
                     if (isDebito) {
                         const schedaButton = cells[5].querySelector("button");
-                        if (!schedaButton) {
-                            // Se non troviamo il button, non possiamo procedere con la fetch della scheda carenza, quindi saltiamo questa parte
-                            continue;
+                        if (schedaButton) { // Senza pulsante la scheda non è consultabile
+                            const { others: schedaId, action } = dataset(schedaButton);
+                            debito = await fetchSchedaCarenza(
+                                webclient,
+                                action,
+                                schedaId,
+                            );
                         }
-                        const schedaAttrs = dataset(schedaButton);
-                        const schedaId = schedaAttrs["others"];
-                        const action = schedaAttrs["action"];
-                        debito = await fetchSchedaCarenza(
-                            webclient,
-                            action,
-                            schedaId,
-                        );
                     }
 
                     giudizio =
@@ -162,8 +160,10 @@ export default async function parsePagella(
                         votiStr,
                         votiNum,
                     );
-                    votoCont++;
-                    votiTot += voto;
+                    if (typeof voto === "number") { // I giudizi ("OTTIMO") e le materie senza voto non fanno media
+                        votoCont++;
+                        votiTot += voto;
+                    }
 
                     assenze = Number(cells[6].textContent.trim() || 0);
 
@@ -173,14 +173,14 @@ export default async function parsePagella(
                     debito = null;
                     if (isDebito) {
                         const schedaButton = cells[9].querySelector("button");
-                        const schedaAttrs = dataset(schedaButton);
-                        const schedaId = schedaAttrs["others"];
-                        const action = schedaAttrs["action"];
-                        debito = await fetchSchedaCarenza(
-                            webclient,
-                            action,
-                            schedaId,
-                        );
+                        if (schedaButton) { // Senza pulsante la scheda non è consultabile
+                            const { others: schedaId, action } = dataset(schedaButton);
+                            debito = await fetchSchedaCarenza(
+                                webclient,
+                                action,
+                                schedaId,
+                            );
+                        }
                     }
 
                     giudizio =

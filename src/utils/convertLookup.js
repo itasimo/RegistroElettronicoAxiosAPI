@@ -11,7 +11,6 @@
  * convertLookup('4', tipoNum, tipoStr); // Ritorna 'Scuola/Famiglia'
  */
 export default function convertLookup(code, codes, descriptions) {
-    if (!code) return code;
     const index = codes.indexOf(code);
     return index !== -1 ? descriptions[index] : code;
 }
