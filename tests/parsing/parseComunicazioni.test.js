@@ -71,8 +71,8 @@ describe('parseComunicazioni', () => {
     it('should correctly map communication types', () => {
         const result = parseComunicazioni(mockRawData, alunnoID);
 
-        expect(result[0].tipo).toBe('Scuola/Famiglia');
-        expect(result[1].tipo).toBe('Circolare');
+        expect(result[0].tipo).toBe('Circolare');
+        expect(result[1].tipo).toBe('Scuola/Famiglia');
         expect(result[2].tipo).toBe('Comunicazione');
     });
 
@@ -109,9 +109,9 @@ describe('parseComunicazioni', () => {
     it('should correctly parse options', () => {
         const result = parseComunicazioni(mockRawData, alunnoID);
 
-        expect(result[0].opzioniRisposta).toEqual(['Presa visione', 'Firma per accettazione']);
-        expect(result[1].opzioniRisposta).toEqual(['']);
-        expect(result[2].opzioniRisposta).toEqual(['Firma', 'Accettazione']);
+        expect(result[0].risposta.opzioniRisposta).toEqual(['Presa visione', 'Firma per accettazione']);
+        expect(result[1].risposta.opzioniRisposta).toEqual([]);
+        expect(result[2].risposta.opzioniRisposta).toEqual(['Firma', 'Accettazione']);
     });
 
     it('should include alunnoID in each communication', () => {
@@ -133,9 +133,9 @@ describe('parseComunicazioni', () => {
         expect(comunicazione).toHaveProperty('tipo');
         expect(comunicazione).toHaveProperty('allegati');
         expect(comunicazione).toHaveProperty('letta');
-        expect(comunicazione).toHaveProperty('opzioniRisposta');
+        expect(comunicazione).toHaveProperty('risposta.opzioniRisposta');
         expect(comunicazione).toHaveProperty('idAlunno');
-        expect(comunicazione).toHaveProperty('prevedeRisposta');
+        expect(comunicazione).toHaveProperty('risposta.prevedeRisposta');
     });
 
     it('should handle empty data', () => {

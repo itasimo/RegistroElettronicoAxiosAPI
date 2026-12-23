@@ -94,7 +94,8 @@ describe('parsePagella', () => {
             tipoVerifica: 'Verifica scritta',
             dataVerifica: '15/02/2026',
             argVerifica: 'Capitolo 2',
-            giudizioVerifica: ''
+            giudizioVerifica: '',
+            esitoRecupero: null
         });
     });
 

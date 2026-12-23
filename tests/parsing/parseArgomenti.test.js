@@ -69,7 +69,8 @@ describe('parseArgomenti', () => {
             argomento: 'Introduzione alle derivate',
             ore: ['1'],
             giorno: '10/01/2026',
-            pubblicato: ['10/01/2026', '08:30:00']
+            pubblicato: ['10/01/2026', '08:30:00'],
+            inseritoDa: null
         });
         expect(result[0][1]).toEqual({
             id: '1002',
@@ -77,7 +78,8 @@ describe('parseArgomenti', () => {
             argomento: 'Le leggi di Newton',
             ore: ['2', '3'],
             giorno: '10/01/2026',
-            pubblicato: ['10/01/2026', '09:15:00']
+            pubblicato: ['10/01/2026', '09:15:00'],
+            inseritoDa: null
         });
 
         // Second group (11/01/2026)
@@ -88,7 +90,8 @@ describe('parseArgomenti', () => {
             argomento: 'Dante Alighieri: vita e opere',
             ore: ['1'],
             giorno: '11/01/2026',
-            pubblicato: ['11/01/2026', '08:00:00']
+            pubblicato: ['11/01/2026', '08:00:00'],
+            inseritoDa: null
         });
     });
 

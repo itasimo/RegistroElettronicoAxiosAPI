@@ -96,57 +96,57 @@ describe('parseTimeline', () => {
     it('should correctly parse timeline data', () => {
         const result = parseTimeline(mockRawData);
 
-        expect(result).toHaveProperty('oggi');
+        expect(result).toHaveProperty('eventi');
         expect(result).toHaveProperty('dati');
-        expect(result.oggi).toHaveLength(6);
+        expect(result.eventi).toHaveLength(6);
     });
 
     it('should correctly map event types', () => {
         const result = parseTimeline(mockRawData);
 
-        expect(result.oggi[0].tipo).toBe('Comunicazione');
-        expect(result.oggi[1].tipo).toBe('Assenza');
-        expect(result.oggi[2].tipo).toBe('Voto');
-        expect(result.oggi[3].tipo).toBe('Compito');
-        expect(result.oggi[4].tipo).toBe('Compito');
-        expect(result.oggi[5].tipo).toBe('Nota');
+        expect(result.eventi[0].tipo).toBe('Comunicazione');
+        expect(result.eventi[1].tipo).toBe('Assenza');
+        expect(result.eventi[2].tipo).toBe('Voto');
+        expect(result.eventi[3].tipo).toBe('Compito');
+        expect(result.eventi[4].tipo).toBe('Compito');
+        expect(result.eventi[5].tipo).toBe('Nota');
     });
 
     it('should correctly determine subtypes for absences', () => {
         const result = parseTimeline(mockRawData);
 
-        expect(result.oggi[1].subTipo).toBe('Assenza');
+        expect(result.eventi[1].subTipo).toBe('Assenza');
     });
 
     it('should correctly determine subtypes for grades', () => {
         const result = parseTimeline(mockRawData);
 
-        expect(result.oggi[2].subTipo).toBe('Scritto');
+        expect(result.eventi[2].subTipo).toBe('Scritto');
     });
 
     it('should correctly determine subtype for verifiche', () => {
         const result = parseTimeline(mockRawData);
         
         // Find the event with Verifica in description
-        const verificaEvent = result.oggi.find(e => e.tipo === 'Compito' && e.subTipo === 'Verifica');
+        const verificaEvent = result.eventi.find(e => e.tipo === 'Compito' && e.subTipo === 'Verifica');
         expect(verificaEvent).toBeDefined();
         expect(verificaEvent.subTipo).toBe('Verifica');
         expect(verificaEvent.descrizione).toBe('sulle onde'); // Should have HTML tag removed
         
         // Regular compito without Verifica should have empty subTipo
-        const normalEvent = result.oggi.find(e => e.tipo === 'Compito' && e.descrizione.includes('capitoli'));
+        const normalEvent = result.eventi.find(e => e.tipo === 'Compito' && e.descrizione.includes('capitoli'));
         expect(normalEvent.subTipo).toBe('');
     });
 
     it('should correctly determine subtypes for notes', () => {
         const result = parseTimeline(mockRawData);
 
-        expect(result.oggi[5].subTipo).toBe('Studente');
+        expect(result.eventi[5].subTipo).toBe('Studente');
     });
 
     it('should extract note type from HTML for notes', () => {
         const result = parseTimeline(mockRawData);
-        const nota = result.oggi[5];
+        const nota = result.eventi[5];
 
         expect(nota.titolo).toBe('Positiva');
         expect(nota.sottoTitolo).toBe('Ottima partecipazione');
@@ -154,7 +154,7 @@ describe('parseTimeline', () => {
 
     it('should preserve all event fields', () => {
         const result = parseTimeline(mockRawData);
-        const event = result.oggi[0];
+        const event = result.eventi[0];
 
         expect(event).toHaveProperty('data');
         expect(event).toHaveProperty('tipo');
@@ -189,7 +189,7 @@ describe('parseTimeline', () => {
         expect(typeof result.dati.media).toBe('string');
     });
 
-    it('should handle empty oggi array', () => {
+    it('should handle empty today array', () => {
         const emptyData = {
             today: [],
             totali: {
@@ -204,6 +204,6 @@ describe('parseTimeline', () => {
         };
         
         const result = parseTimeline(emptyData);
-        expect(result.oggi).toEqual([]);
+        expect(result.eventi).toEqual([]);
     });
 });

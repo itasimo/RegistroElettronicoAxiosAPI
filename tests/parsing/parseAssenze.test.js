@@ -12,7 +12,7 @@ describe('parseAssenze', () => {
                     oralez: '',
                     ora: '',
                     motivo: 'Influenza',
-                    calcolata: '1',
+                    calcolo: '1',
                     giustificabile: '1',
                     tipogiust: '1',
                     datagiust: '16/01/2026'
@@ -24,7 +24,7 @@ describe('parseAssenze', () => {
                     oralez: '1',
                     ora: '08:15:00',
                     motivo: 'Trasporti',
-                    calcolata: '1',
+                    calcolo: '1',
                     giustificabile: '1',
                     tipogiust: '2',
                     datagiust: '17/01/2026'
@@ -36,7 +36,7 @@ describe('parseAssenze', () => {
                     oralez: '5',
                     ora: '12:15:00',
                     motivo: 'Visita medica',
-                    calcolata: '0',
+                    calcolo: '0',
                     giustificabile: '1',
                     tipogiust: '1',
                     datagiust: '18/01/2026'
@@ -53,7 +53,7 @@ describe('parseAssenze', () => {
                     oralez: '',
                     ora: '',
                     motivo: 'Malattia',
-                    calcolata: '1',
+                    calcolo: '1',
                     giustificabile: '1',
                     tipogiust: '0',
                     datagiust: ''
@@ -84,6 +84,7 @@ describe('parseAssenze', () => {
         const result = parseAssenze(mockRawData);
 
         expect(result[0].assenze[0].calcolata).toBe(true);
+        expect(result[0].assenze[2].calcolata).toBe(false);
         expect(result[0].assenze[0].giustificabile).toBe(true);
         expect(result[0].assenze[0].giustificata).toBe(true);
         expect(result[1].assenze[0].giustificata).toBe(false);
@@ -127,6 +128,6 @@ describe('parseAssenze', () => {
         expect(absence).toHaveProperty('giustificabile');
         expect(absence).toHaveProperty('giustificata');
         expect(absence).toHaveProperty('giustificataDa');
-        expect(absence).toHaveProperty('giustficataData');
+        expect(absence).toHaveProperty('giustificataData');
     });
 });

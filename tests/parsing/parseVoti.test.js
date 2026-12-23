@@ -106,7 +106,14 @@ describe('parseVoti', () => {
             peso: '100',
             data: '15/01/2026',
             commento: 'Buono',
-            professore: 'ROSSI MARIO'
+            valore: 7,
+            faMedia: true,
+            quadrimestre: null,
+            info: {
+                professore: 'ROSSI MARIO',
+                vistoDa: 'Genitore Mario',
+                vistoIl: '16/01/2026'
+            }
         });
     });
 
@@ -144,7 +151,12 @@ describe('parseVoti', () => {
         expect(voto).toHaveProperty('peso');
         expect(voto).toHaveProperty('data');
         expect(voto).toHaveProperty('commento');
-        expect(voto).toHaveProperty('professore');
+        expect(voto).toHaveProperty('valore');
+        expect(voto).toHaveProperty('faMedia');
+        expect(voto).toHaveProperty('quadrimestre');
+        expect(voto).toHaveProperty('info.professore');
+        expect(voto).toHaveProperty('info.vistoDa');
+        expect(voto).toHaveProperty('info.vistoIl');
     });
 
     it('should handle grades with decimal values', () => {
