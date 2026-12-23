@@ -190,6 +190,8 @@ const esito = await api.giustificaAssenza("67141345", "Motivi di salute"); // "O
 
 - Motivi ammessi (maiuscole/minuscole ignorate): `Covid19`, `Motivi familiari`, `Visita medica`, `Motivi di salute`, `Ricovero ospedaliero`, `Motivi personali`, `Motivi sportivi`, `Mezzi di trasporto`, `Altro`. Un motivo diverso lancia un errore.
 - `idAlunno` e `pin` vengono presi dalla sessione, come per `inserisciPermesso`.
+- Per ritardi e uscite passare il `tipo` come quinto parametro: `api.giustificaAssenza(a.id, motivo, null, null, a.tipo)`.
+- L'app ufficiale permette di giustificare solo se `giustificabile` è `true` e lo studente ha `flagGiustifica` a `true`.
 
 > **Attenzione**: si tratta di richieste di **scrittura** verso il registro. Verificare sempre di riferirsi alla scuola giusta prima di usarla.
 

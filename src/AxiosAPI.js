@@ -517,6 +517,7 @@ export default class AxiosAPI {
      * @param {String} motivo - Motivo della giustificazione (vedi elenco sotto, maiuscole/minuscole ignorate)
      * @param {String} codiceFiscale - Codice fiscale opzionale (usa quello memorizzato se non fornito)
      * @param {String} usersession - Usersession opzionale (usa quella memorizzata se non fornita)
+     * @param {String} tipo - Tipo dell'evento: il campo `tipo` di `get("assenze")` ("Assenza", "Ritardo", "Uscita anticipata", "Rientri") o la lettera di Axios (A, R, U, E). Default "A"
      * @returns {String} Risposta di Axios (`"OK"` se la giustificazione è stata accodata)
      *
      * @description
@@ -528,7 +529,7 @@ export default class AxiosAPI {
      * await api.login(CODICE_FISCALE, CODICE_UTENTE, PASSWORD);
      * await api.giustificaAssenza("67141345", "Motivi di salute");
      */
-    async giustificaAssenza(id, motivo, codiceFiscale = null, usersession = null) {
+    async giustificaAssenza(id, motivo, codiceFiscale = null, usersession = null, tipo = "A") {
         if (!((codiceFiscale || this.codiceFiscale) && (usersession || this.usersession))) {
             this.#handleNoLogin();
         }
@@ -553,6 +554,17 @@ export default class AxiosAPI {
             );
         }
 
+        const tipiMap = {
+            "a": "A", "assenza": "A",
+            "r": "R", "ritardo": "R",
+            "u": "U", "uscita anticipata": "U",
+            "e": "E", "rientri": "E",
+        };
+        const tipoLettera = tipiMap[String(tipo ?? "").trim().toLowerCase()];
+        if (!tipoLettera) {
+            throw new Error(`Tipo di assenza non valido: "${tipo}" (valori ammessi: A, R, U, E)`);
+        }
+
         const alunnoId = await this.#getIdAlunno(codiceFiscaleFinal, session);
         const pin = this.pin?.RE;
         if (!alunnoId || !pin) {
@@ -572,7 +584,7 @@ export default class AxiosAPI {
                     id: String(id),
                     pin: String(pin),
                     alunnoId: String(alunnoId),
-                    tipo: "A",
+                    tipo: tipoLettera,
                     motivoId,
                 },
             },
