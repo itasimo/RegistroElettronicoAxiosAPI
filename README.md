@@ -233,6 +233,19 @@ const esito = await api.giustificaAssenza(assenza, motivi.indexOf("Motivi di sal
 
 > **Attenzione**: si tratta di richieste di **scrittura** verso il registro. Verificare sempre di riferirsi alla scuola giusta prima di usarla.
 
+### Password dimenticata o da cambiare
+
+```js
+// Senza login: Axios invia una password temporanea e quella attuale smette di funzionare
+await api.resetPassword('CodiceFiscale', 'username', 'email registrata a scuola');
+
+const { deveCambiarePassword } = await api.login('CodiceFiscale', 'username', 'Password temporanea');
+if (deveCambiarePassword) {
+    await api.cambiaPassword('Password temporanea', 'Nuova password');
+    await api.login('CodiceFiscale', 'username', 'Nuova password');
+}
+```
+
 ### Account con più studenti
 
 ```js

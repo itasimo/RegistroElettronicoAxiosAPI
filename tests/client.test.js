@@ -125,3 +125,55 @@ test("le letture mandano sempre lo studente, chiesto una volta per sessione", as
     await api.get("note", "CF", "S2"); // un'altra sessione ha il suo studente
     expect(dati("GET_NOTE_MASTER").at(-1)).toEqual({ alunnoId: "7" });
 });
+
+test("login: segnala la password da cambiare", async () => {
+    const api = new AxiosAPI();
+    rispondi(LOGIN, { ...LOGIN, response: { ...LOGIN.response, bUserMustChangePassword: true } });
+    expect((await api.login("CF", "utente", "p")).deveCambiarePassword).toBe(false);
+    expect((await api.login("CF", "utente", "p")).deveCambiarePassword).toBe(true);
+});
+
+describe("resetPassword", () => {
+    const esito = (response) => ({ errorcode: 0, errormessage: "", response });
+    const reset = () => new AxiosAPI().resetPassword("CF", "utente", "ada@example.com");
+
+    test("stessa richiesta dell'app ufficiale, senza login", async () => {
+        rispondi(esito({ errorcode: "0", errormsg: "", result: "La password è stata inviata all'indirizzo mail indicato." }));
+        expect(await reset()).toMatch("inviata");
+        const [url, opzioni] = fetch.mock.calls[0];
+        expect(opzioni.method).toBe("GET");
+        expect(url).toMatch(/\/resetPassword\?(?!json=)[^&]+&_=\d+$/);
+        expect(decode(url.match(/\?([^&]+)&/)[1], false)).toEqual({
+            sCodiceFiscale: "CF", sUserName: "utente", sPrivateMail: "ada@example.com",
+            sVendorToken: expect.any(String),
+        });
+    });
+
+    test.each([
+        [esito({ errorcode: "0", errormsg: "", result: "Non è stato possibile trovare l'utente." }), "trovare l'utente"],
+        [esito({ errorcode: "-1", errormsg: "Servizio non attivo", result: "" }), "Servizio non attivo"],
+        [esito(null), "non inviata"],
+        [{ errorcode: 5, errormessage: "Errore" }, "Errore"],
+    ])("errore: %j", async (risposta, testo) => {
+        rispondi(risposta);
+        await expect(reset()).rejects.toThrow(testo);
+    });
+});
+
+test("cambiaPassword: comando SD con le password inalterate", async () => {
+    const api = new AxiosAPI();
+    await expect(api.cambiaPassword("a", "b")).rejects.toThrow("login");
+    rispondi(LOGIN, { errorcode: 0, response: {} }, { errorcode: 1, errormessage: "Password errata" });
+    await api.login("CF", "utente", "p");
+    await api.cambiaPassword("vecchia£1", "Nuova.Pass1");
+    const [url, opzioni] = fetch.mock.calls[1];
+    expect(url).toMatch(/\/ExecuteCommand$/);
+    expect(decode(JSON.parse(opzioni.body).JsonRequest, false)).toEqual({
+        sCodiceFiscale: "CF", sSessionGuid: "sessione", sVendorToken: expect.any(String),
+        sCommandJSON: {
+            sApplication: "SD", sService: "UPDATE_PASSWORD", sModule: "",
+            data: { fsOldPsw: "vecchia£1", fsPsw: "Nuova.Pass1" },
+        },
+    });
+    await expect(api.cambiaPassword("x", "y")).rejects.toThrow("Password errata");
+});

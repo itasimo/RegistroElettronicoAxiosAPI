@@ -53,6 +53,36 @@ export default class AxiosAPI {
     }
 
     /**
+     * Password dimenticata: Axios invia per email una password temporanea e quella
+     * attuale smette di funzionare. Non serve il login. Al primo accesso con la
+     * password temporanea `login` restituisce `deveCambiarePassword: true`.
+     * @param {String} codiceFiscale - Codice fiscale della scuola
+     * @param {String} codiceUtente - Codice utente
+     * @param {String} email - Email registrata dalla scuola (scolastica o personale)
+     * @returns {String} Messaggio di conferma di Axios
+     */
+    async resetPassword(codiceFiscale, codiceUtente, email) {
+        return this.client.resetPassword(codiceFiscale, codiceUtente, email);
+    }
+
+    /**
+     * Cambia la password dell'utente collegato. Dopo il cambio va rifatto il login.
+     * @param {String} passwordAttuale - Password attuale (o temporanea)
+     * @param {String} nuovaPassword - Nuova password
+     */
+    async cambiaPassword(passwordAttuale, nuovaPassword) {
+        // Le password si inviano così come sono: niente sostituzioni di caratteri
+        await this.#comando(
+            "UPDATE_PASSWORD",
+            "",
+            { fsOldPsw: passwordAttuale, fsPsw: nuovaPassword },
+            null,
+            null,
+            { application: "SD", prepara: (dati) => dati },
+        );
+    }
+
+    /**
      * Opzioni tra cui scegliere, già filtrate: solo quelle attive per la scuola e lo studente.
      * I metodi che richiedono una scelta vogliono l'indice (da 0) in questo elenco.
      * @param {String} nome - Elenco richiesto (vedi sotto)
@@ -593,7 +623,10 @@ export default class AxiosAPI {
     }
 
     /** Invia un comando a ExecuteCommand e restituisce `response`, o lancia l'errore di Axios */
-    async #comando(service, module, data, codiceFiscale = null, usersession = null) {
+    async #comando(
+        service, module, data, codiceFiscale = null, usersession = null,
+        { application = "FAM", prepara = toLatin1 } = {},
+    ) {
         if (!((codiceFiscale || this.codiceFiscale) && (usersession || this.usersession))) {
             this.#handleNoLogin();
         }
@@ -601,10 +634,10 @@ export default class AxiosAPI {
             sCodiceFiscale: codiceFiscale || this.codiceFiscale,
             sSessionGuid: usersession || this.usersession,
             sCommandJSON: {
-                sApplication: "FAM",
+                sApplication: application,
                 sService: service,
                 sModule: module,
-                data: toLatin1(data),
+                data: prepara(data),
             },
             sVendorToken: this.client.vendorToken,
         }, 0);

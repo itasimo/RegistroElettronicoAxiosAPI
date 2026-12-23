@@ -139,6 +139,43 @@ export default class AxiosClient {
                 }
             },
             utenteAttivo: studenteInfo.response.utenteAttivo,
+            // Primo accesso, password scaduta o temporanea: va cambiata con cambiaPassword
+            deveCambiarePassword: studenteInfo.response.bUserMustChangePassword === true,
         };
+    }
+
+    /**
+     * Chiede ad Axios di inviare per email una password temporanea
+     * @param {String} codiceFiscale - School fiscal code
+     * @param {String} codiceUtente - User code
+     * @param {String} email - Email registrata nell'anagrafica dello studente
+     * @returns {String} Messaggio di conferma di Axios
+     */
+    async resetPassword(codiceFiscale, codiceUtente, email) {
+        const richiesta = {
+            sCodiceFiscale: codiceFiscale,
+            sUserName: codiceUtente,
+            sPrivateMail: email,
+            sVendorToken: this.vendorToken
+        };
+
+        // Come l'app ufficiale: dati cifrati direttamente dopo il "?", senza "json="
+        const response = await fetch(
+            `${this.baseURL}/resetPassword?${encode(richiesta)}&_=${Date.now()}`,
+            {
+                method: "GET",
+                headers: new Headers({ "X-Requested-With": "com.axiositalia.re.students" }),
+                redirect: "follow"
+            }
+        );
+        const json = decode(await response.text());
+        checkResponse(json);
+
+        // Se i dati non corrispondono la richiesta "riesce" comunque: conta l'esito interno
+        const { errorcode, errormsg, result } = json.response ?? {};
+        if (Number(errorcode || 0) !== 0 || !/inviat/i.test(result ?? "")) {
+            throw new Error(`Axios ha risposto con un errore: "${errormsg || result || "password non inviata"}"`);
+        }
+        return result;
     }
 }
