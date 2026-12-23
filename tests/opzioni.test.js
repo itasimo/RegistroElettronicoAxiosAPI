@@ -7,7 +7,7 @@ const { rc4key } = JSON.parse(readFileSync("src/configs/axios.json", "utf8"));
 
 const SCUOLA = {
     annoScolastico: "2027/2028",
-    motiviAssenza: [{ id: 11, desc: "Visita  medica" }, { id: 12, desc: "Altro \u0096 A" }],
+    motiviAssenza: [{ id: 11, desc: "Visita  medica" }, { id: 12, desc: "Altro – A" }],
     tipoAutorizzazioni: [{ tipo: "E", desc: "Ritardo" }, { tipo: "R", desc: "Rientro in classe" }],
 };
 const security = (cambi = {}) => Object.assign(Array(60).fill("1"), { 14: "0" }, cambi).join("");
@@ -111,7 +111,7 @@ test("comunicazioni: Axios riceve la posizione da 1", async () => {
     await api.rispondiComunicazione(comunicazione("Scelta e testo"), { scelta: 1, testo: " ok " });
     expect(inviati).toEqual([
         { comunicazioneId: "9", alunnoId: "1", scelta: "1" },
-        { comunicazioneId: "9", alunnoId: "1", scelta: "2", risposta: "ok" },
+        { comunicazioneId: "9", alunnoId: "1", scelta: "2", risposta: " ok " },
     ]);
     await expect(api.rispondiComunicazione(comunicazione("Scelta"), { scelta: "Sì" })).rejects.toThrow("Opzione non valida");
     await expect(api.rispondiComunicazione(comunicazione("Scelta"), { scelta: -1 })).rejects.toThrow("0 = Sì, 1 = No");

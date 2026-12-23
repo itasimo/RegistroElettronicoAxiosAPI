@@ -7,6 +7,7 @@ import toTitleCase from "./toTitleCase.js";
 import rc4 from "./rc4.js";
 import decode from "./decode.js";
 import encode from "./encode.js";
+import fromWindows1252 from "./fromWindows1252.js";
 import toLatin1 from "./toLatin1.js";
 import valoreVoto from "./valoreVoto.js";
 
@@ -21,6 +22,7 @@ export {
     rc4,
     decode,
     encode,
+    fromWindows1252,
     toLatin1,
     valoreVoto
 };
@@ -36,6 +38,7 @@ export default {
     rc4,
     decode,
     encode,
+    fromWindows1252,
     toLatin1,
     valoreVoto
 };

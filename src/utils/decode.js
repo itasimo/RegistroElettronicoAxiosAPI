@@ -1,4 +1,5 @@
 import rc4 from './rc4.js';
+import fromWindows1252 from './fromWindows1252.js';
 import { rc4key } from '@/configs';
 
 /**
@@ -24,7 +25,7 @@ export default function AxiosDecode(value, jsdec = true) {
 
     let decoded = rc4(rc4key.new, atob(value));
 
-    decoded = JSON.parse(decoded);
+    decoded = JSON.parse(decoded, (_, valore) => fromWindows1252(valore));
 
     return decoded;
 }

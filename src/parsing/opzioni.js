@@ -16,7 +16,7 @@ export function opzioniMotivi(studente, strutturali) {
     if (flag(studente, 33) === "0") return [];
 
     const motivi = (strutturali?.motiviAssenza ?? []).map((motivo) => ({
-        testo: motivo.desc.replace(/\u0096/g, "–").replace(/\s+/g, " ").trim(), // \u0096: trattino di Windows
+        testo: motivo.desc.replace(/\s+/g, " ").trim(),
         valore: String(motivo.id),
     }));
     const facoltativo = flag(studente, 33) === "2";

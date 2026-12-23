@@ -92,10 +92,11 @@ test("get: azione sconosciuta, risposte vuote, solo lo studente scelto", async (
     await expect(api.get("inesistente")).rejects.toThrow("Azione non supportata");
 
     const get = jest.spyOn(api.client, "get").mockResolvedValue(null);
+    await expect(api.get("studente")).rejects.toThrow("nessuno studente");
+    get.mockImplementation(async (azione) => (azione === "GET_STUDENTI" ? [{ idAlunno: "1", nome: "A", cognome: "B" }] : null));
     for (const azione of ["compiti", "verifiche", "voti", "comunicazioni", "orario", "argomenti", "assenze", "note", "curriculum", "pagella"]) {
         expect(await api.get(azione)).toEqual(azione === "orario" ? expect.anything() : []);
     }
-    await expect(api.get("studente")).rejects.toThrow("nessuno studente");
 
     get.mockResolvedValue([
         { idAlunno: "1", assenze: [] },
@@ -104,4 +105,23 @@ test("get: azione sconosciuta, risposte vuote, solo lo studente scelto", async (
     api.alunnoId = "2";
     expect(await api.get("assenze")).toEqual([{ quadrimestre: "Q1", assenze: [] }]);
     expect(get.mock.calls.at(-1)[3]).toEqual({ alunnoId: "2" });
+});
+
+test("le letture mandano sempre lo studente, chiesto una volta per sessione", async () => {
+    const api = new AxiosAPI();
+    Object.assign(api, { codiceFiscale: "CF", usersession: "S1" });
+    const studenti = { S1: "1", S2: "7" };
+    const get = jest.spyOn(api.client, "get").mockImplementation(async (azione, { SessionGuid }) =>
+        azione === "GET_STUDENTI" ? [{ idAlunno: studenti[SessionGuid], nome: "ANNA", cognome: "ROSSI", security: "" }] : [],
+    );
+    await Promise.all([api.get("assenze"), api.get("note"), api.getTimeline("07/10/2026")]);
+    const dati = (azione) => get.mock.calls.filter(([a]) => a === azione).map((c) => c[3]);
+    expect(dati("GET_STUDENTI")).toEqual([{ appName: "ALU_APP" }]); // come l'app ufficiale
+    expect(dati("GET_ASSENZE_MASTER")).toEqual([{ alunnoId: "1" }]);
+    expect(dati("GET_NOTE_MASTER")).toEqual([{ alunnoId: "1" }]);
+    expect(dati("GET_TIMELINE")).toEqual([{ dataGiorno: "07/10/2026", alunnoId: "1" }]);
+    await api.get("pagella");
+    expect(dati("GET_PAGELLA_MASTER_V3")).toEqual([{ alunnoId: "1" }]);
+    await api.get("note", "CF", "S2"); // un'altra sessione ha il suo studente
+    expect(dati("GET_NOTE_MASTER").at(-1)).toEqual({ alunnoId: "7" });
 });

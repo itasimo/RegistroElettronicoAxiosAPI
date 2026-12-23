@@ -324,7 +324,7 @@ export default class AxiosAPI {
                 path: "[0].curriculum",
             },
             pagella: {
-                action: "GET_PAGELLA_MASTER",
+                action: "GET_PAGELLA_MASTER_V3",
                 parser: parsers.parsePagella,
             },
             studente: {
@@ -359,11 +359,12 @@ export default class AxiosAPI {
             : null;
 
         const tutti = normalizedAction === "studenti";
+        const elencoStudenti = config.action === "GET_STUDENTI"; // L'unica lettura che non riguarda uno studente
         const risposta = await this.client.get(
             config.action,
             studentSessionData,
             "FAM",
-            tutti ? {} : this.#datiAlunno(),
+            elencoStudenti ? { appName: "ALU_APP" } : await this.#datiAlunno(studentSessionData),
         );
         const rawData = tutti ? risposta : this.#soloAlunno(risposta);
 
@@ -410,7 +411,7 @@ export default class AxiosAPI {
             "GET_TIMELINE",
             studentSessionData,
             "FAM",
-            { dataGiorno: data, ...this.#datiAlunno() }
+            { dataGiorno: data, ...(await this.#datiAlunno(studentSessionData)) }
         );
 
         return parsers.parseTimeline(this.#soloAlunno(rawData)?.[0] ?? {});
@@ -472,7 +473,7 @@ export default class AxiosAPI {
             if (!String(testo ?? "").trim()) {
                 throw new Error("Questa comunicazione richiede una risposta scritta (`testo`).");
             }
-            richiesta.risposta = String(testo).trim();
+            richiesta.risposta = String(testo);
         }
 
         return this.#comando(
@@ -786,8 +787,9 @@ export default class AxiosAPI {
         }
     }
 
-    #datiAlunno() {
-        return this.alunnoId ? { alunnoId: this.alunnoId } : {};
+    /** Studente a cui si riferisce una lettura: come l'app ufficiale, si manda sempre */
+    async #datiAlunno({ CodiceFiscale, SessionGuid }) {
+        return { alunnoId: String(await this.#getIdAlunno(CodiceFiscale, SessionGuid)) };
     }
 
     /** Tiene solo i blocchi dello studente scelto */
@@ -806,14 +808,11 @@ export default class AxiosAPI {
      */
     async #getIdAlunno(codiceFiscale, usersession) {
         if (this.alunnoId) return this.alunnoId;
-        if (this.studentInfo?.idAlunno) {
-            return this.studentInfo.idAlunno;
-        }
-        const studente = await this.get("studente", codiceFiscale, usersession);
-        if (studente?.idAlunno) {
-            this.studentInfo = { ...this.studentInfo, idAlunno: studente.idAlunno };
-            return studente.idAlunno;
-        }
+        const { idAlunno } = await this.#unaVolta(`studente@${this.alunnoId}`, { SessionGuid: usersession }, () =>
+            this.get("studente", codiceFiscale, usersession),
+        );
+        if (usersession === this.usersession) this.studentInfo = { ...this.studentInfo, idAlunno };
+        return idAlunno;
     }
 
     /**
